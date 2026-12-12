@@ -145,9 +145,9 @@ part-to-whole, distribution, comparing groups and relationships. Pick a group an
 all charts in a group. They use the same filtered data. Each one is a few simple lines of Seaborn or
 Matplotlib.
 
-**Works with other datasets:** open "Data and column settings" in the sidebar and upload any CSV file.
+**Works with other datasets:** in the sidebar "Dataset" box you can remove the default file and upload any CSV file. If no file is loaded, the app shows a message instead of an error. Column choices are in "Column settings".
 The app cleans it, finds which columns are numbers, categories, dates and text, and picks columns for
-every filter and chart by itself. The dropdowns in the same box let you change those columns.
+every filter and chart by itself. The dropdowns in "Column settings" let you change those columns.
 (I tested this with a sales dataset with completely different columns.)
 
 **Design:** one colour-blind-friendly colour theme (Okabe-Ito), charts grouped in numbered sections and
@@ -184,6 +184,8 @@ dashboard_project/
 * The year filter works by whole years, not exact dates.
 
 ## 9. Demo video
+
+Live dashboard: https://ai-models-dashboard.streamlit.app
 
 Demo video (5–10 minutes): *link to be added*
 
