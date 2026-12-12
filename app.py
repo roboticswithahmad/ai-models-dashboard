@@ -70,6 +70,21 @@ def clear_filters():
             del st.session_state[key]
 
 
+def remove_default():
+    st.session_state["use_default"] = False
+    clear_filters()
+
+
+def add_default():
+    st.session_state["use_default"] = True
+    clear_filters()
+
+
+def new_upload():
+    st.session_state["use_default"] = False
+    clear_filters()
+
+
 def reset_filters():
     for key in st.session_state["defaults"]:
         st.session_state[key] = st.session_state["defaults"][key]
@@ -87,20 +102,53 @@ def show(title, chart_function):
         fig = chart_function(fdf, c)
         st.pyplot(fig)
     except Exception:
-        st.info("This chart can't be drawn with this data or these filters.")
+        st.info("This chart can't be drawn with this data (for example, it needs a date column) or with these filters.")
     plt.close("all")
 
+
+st.markdown("""
+<style>
+[data-testid="stHeader"] { background: transparent; }
+[data-testid="stToolbar"] { display: none; }
+[data-testid="stHorizontalBlock"] { flex-wrap: wrap; }
+[data-testid="stMain"] img { max-width: min(760px, 100%) !important; height: auto !important; margin: 0 auto; display: block; }
+[data-testid="stColumn"] { min-width: min(400px, 100%); }
+.st-key-cards [data-testid="stColumn"] { min-width: min(220px, 100%); }
+.st-key-picker [data-testid="stColumn"] { min-width: min(220px, 100%); }
+[data-testid="stMetricValue"] div { font-size: clamp(1.4rem, 2.6vw, 2.2rem); white-space: normal; }
+[data-testid="stMetricLabel"] p { white-space: normal; }
+</style>
+""", unsafe_allow_html=True)
+
+if "use_default" not in st.session_state:
+    st.session_state["use_default"] = True
+
+default_raw, default_name = get_default_data()
+
+st.sidebar.title("Dataset")
+uploaded = st.sidebar.file_uploader("Upload a CSV file", type="csv", on_change=new_upload)
+if uploaded is None and st.session_state["use_default"]:
+    with st.sidebar.container(border=True):
+        st.markdown("📄 **" + default_name + "**")
+        st.caption("Default dataset (Epoch AI)")
+        st.button("Remove file", on_click=remove_default)
+elif uploaded is None:
+    st.sidebar.button("Load the default file again", on_click=add_default)
+
+if uploaded is None and not st.session_state["use_default"]:
+    st.title("🤖 AI Models Dashboard", anchor=False)
+    st.info("No dataset is loaded. Upload a CSV file in the sidebar, "
+            "or press **Load the default file again**.")
+    st.stop()
 
 st.sidebar.title("Filters")
 st.sidebar.caption("All cards and charts update when you change a filter.")
 filter_box = st.sidebar.container()
-settings_box = st.sidebar.expander("Data and column settings")
-
-with settings_box:
-    uploaded = st.file_uploader("Upload another CSV file (optional)", type="csv", on_change=clear_filters)
+settings_box = st.sidebar.expander("Column settings")
 
 if uploaded is None:
-    raw, file_name = get_default_data()
+    raw = default_raw
+    file_name = default_name
 else:
     try:
         raw = pd.read_csv(uploaded, low_memory=False, encoding_errors="replace")
@@ -126,10 +174,16 @@ with settings_box:
     cat2 = choose("Second category", categories, ["Open model weights?"], 1)
     pie_col = choose("Pie chart category", categories, ["Model accessibility"], 2)
     group_col = choose("Area chart groups", categories, ["Organization categorization (grouped)"], 3)
-    multi_col = choose("Multi-select column", long_lists, ["Country (of organization) (grouped)"])
+    if len(long_lists) > 0:
+        multi_col = choose("Multi-select column", long_lists, ["Country (of organization) (grouped)"])
+    else:
+        multi_col = choose("Multi-select column", categories, [], 1)
     num_col = choose("Main number", numbers, ["Parameters (log10)"])
     num2 = choose("Second number", numbers, ["Training compute (FLOP) (log10)"], 1)
-    org_col = choose("Bar chart column", long_lists + texts, ["Organization"])
+    if len(long_lists + texts) > 0:
+        org_col = choose("Bar chart column", long_lists + texts, ["Organization"])
+    else:
+        org_col = choose("Bar chart column", categories, [])
 
 search_cols = []
 for col in ["Model", "Organization", "Task", "Abstract"]:
@@ -186,7 +240,7 @@ with filter_box:
     search = st.text_input("🔍 Search", placeholder="e.g. GPT, robot, Google", key="f_search")
 
     st.session_state["defaults"] = defaults
-    st.button("🔄 Reset all filters", on_click=reset_filters, type="primary", width="stretch")
+    st.button("🔄 Reset all filters", on_click=reset_filters, type="primary", width="stretch", key="reset")
 
 fdf = df
 if date_col and year_range != defaults["f_years_" + date_col]:
@@ -256,7 +310,8 @@ if num_col and num_col.replace(" (log10)", "") in df.columns:
     kpi_col = num_col.replace(" (log10)", "")
 name_col = df.columns[0]
 
-row = st.columns(3)
+card_box = st.container(key="cards")
+row = card_box.columns(3)
 with row[0]:
     card("Records shown", f"{len(fdf):,}", f"out of {len(df):,} records")
 if kpi_col:
@@ -268,7 +323,7 @@ if cat_col:
         card("Most common " + cat_col, str(fdf[cat_col].value_counts().index[0]),
              f"{fdf[cat_col].nunique()} different values shown")
 
-row = st.columns(3)
+row = card_box.columns(3)
 if kpi_col and len(values) > 0:
     with row[0]:
         card("Highest " + kpi_col, short(values.max()), str(fdf.loc[values.idxmax(), name_col]))
@@ -339,7 +394,7 @@ if country_col:
 
 st.header("7. More chart types", anchor=False)
 st.write("Pick a group and a chart type. These charts use the same filtered data.")
-left, middle, right = st.columns(3)
+left, middle, right = st.container(key="picker").columns(3)
 with left:
     role = st.selectbox("Chart group", list(gallery_charts.GALLERY.keys()), key="g_role")
 chart_names = list(gallery_charts.GALLERY[role].keys())

@@ -142,7 +142,7 @@ def funnel_chart(df, c):
     for col in c["funnel"]:
         names.append("Has " + col)
         values.append(df[col].notna().sum())
-    fig, ax = new_chart("How many records have each value (funnel)", (12, 3.5))
+    fig, ax = new_chart("How many records have each value (funnel)")
     biggest = max(values)
     for i in range(len(names)):
         left = (biggest - values[i]) / 2
