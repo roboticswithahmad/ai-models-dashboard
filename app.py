@@ -6,6 +6,7 @@ import pandas as pd
 import streamlit as st
 
 import charts
+import chatbot
 import filters
 import gallery_charts
 
@@ -91,6 +92,7 @@ def reset_filters():
 
 
 def card(title, value, note):
+    kpi_lines.append(title + ": " + str(value) + " (" + note + ")")
     with st.container(border=True):
         st.metric(title, value)
         st.caption(note)
@@ -109,7 +111,8 @@ def show(title, chart_function):
 st.markdown("""
 <style>
 [data-testid="stHeader"] { background: transparent; }
-[data-testid="stToolbar"] { display: none; }
+[data-testid="stMainMenu"], [data-testid="stAppDeployButton"] { display: none; }
+[data-testid="stMainBlockContainer"] { padding-top: 3.5rem; }
 [data-testid="stHorizontalBlock"] { flex-wrap: wrap; }
 [data-testid="stMain"] img { max-width: min(760px, 100%) !important; height: auto !important; margin: 0 auto; display: block; }
 [data-testid="stColumn"] { min-width: min(400px, 100%); }
@@ -243,15 +246,34 @@ with filter_box:
     st.button("🔄 Reset all filters", on_click=reset_filters, type="primary", width="stretch", key="reset")
 
 fdf = df
+active_filters = []
 if date_col and year_range != defaults["f_years_" + date_col]:
     fdf = filters.filter_years(fdf, date_col, year_range[0], year_range[1])
+    active_filters.append(f"Year range: {year_range[0]} to {year_range[1]}")
 if cat_col:
     fdf = filters.filter_category(fdf, cat_col, cat_value)
+    if cat_value != "All":
+        active_filters.append(f"{cat_col} = {cat_value}")
 if multi_col:
     fdf = filters.filter_many(fdf, multi_col, multi_values)
+    if len(multi_values) > 0:
+        active_filters.append(f"{multi_col} is one of: " + ", ".join(multi_values))
 if num_col and num_range != defaults["f_num_" + num_col]:
     fdf = filters.filter_range(fdf, num_col, num_range[0], num_range[1])
+    if num_col.endswith("(log10)"):
+        active_filters.append(f"{num_col.replace(' (log10)', '')} between {power_label(num_range[0])} and {power_label(num_range[1])}")
+    else:
+        active_filters.append(f"{num_col} between {num_range[0]} and {num_range[1]}")
 fdf = filters.filter_search(fdf, search_cols, search)
+if search != "":
+    active_filters.append("Search text: " + search)
+
+kpi_lines = []
+
+data_id = file_name + str(raw.shape)
+if st.session_state.get("chat_data") != data_id:
+    st.session_state["chat"] = []
+    st.session_state["chat_data"] = data_id
 
 heat_cols = []
 for col in numbers:
@@ -300,6 +322,8 @@ if uploaded is None:
 else:
     st.title("Dashboard: " + file_name, anchor=False)
     st.write("You uploaded your own CSV file. The app found the columns by itself.")
+st.caption("Filters are in the sidebar. Use the arrow at the top left to open or close it.")
+chat_box = st.container()
 
 if len(fdf) == 0:
     st.warning("No records match these filters. Press **Reset all filters**.")
@@ -333,6 +357,41 @@ if date_col and fdf[date_col].notna().any():
     newest = fdf.loc[fdf[date_col].idxmax()]
     with row[2]:
         card("Newest record", newest[date_col].strftime("%d %b %Y"), str(newest[name_col]))
+
+num2_raw = num2
+if num2 and num2.replace(" (log10)", "") in df.columns:
+    num2_raw = num2.replace(" (log10)", "")
+
+if uploaded is None:
+    source = "Epoch AI, epoch.ai/data/ai-models, licence CC BY 4.0"
+else:
+    source = "A CSV file uploaded by the user"
+
+info = {
+    "file_name": file_name,
+    "source": source,
+    "total": len(df),
+    "filters": active_filters,
+    "numbers": numbers,
+    "categories": categories,
+    "long_lists": long_lists,
+    "dates": dates,
+    "texts": texts,
+    "kpis": kpi_lines,
+    "date_col": date_col,
+    "cat_col": cat_col,
+    "multi_col": multi_col,
+    "name_col": name_col,
+    "kpi_col": kpi_col,
+    "num2_raw": num2_raw,
+    "sample_cols": [name_col, date_col, cat_col, cat2, multi_col, org_col, kpi_col, num2_raw],
+    "charts": ["Pie chart", "Count plot", "Histogram", "Violin plot", "Box plot", "Bar chart", "Line chart",
+               "Area chart", "Scatter plot", "Heatmap", "Bubble chart", "Pair plot", "Funnel chart",
+               "Map (if the data has countries)", "More chart types (gallery, user picks one)", "Data table"],
+}
+with chat_box:
+    if st.button("💬 Ask the data", key="open_chat"):
+        chatbot.chat_window(fdf, info)
 
 with st.expander("How the data was cleaned"):
     st.write(f"Raw file: **{raw.shape[0]:,} rows and {raw.shape[1]} columns**. "

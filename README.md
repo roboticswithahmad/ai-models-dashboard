@@ -163,19 +163,39 @@ dashboard_project/
 ├── notebooks/
 │   └── analysis.ipynb           <- EDA: problems found, cleaning, answers to my questions
 ├── .streamlit/
-│   └── config.toml              <- colour theme
+│   ├── config.toml              <- colour theme
+│   └── secrets.toml             <- my API key (only on my computer, not on GitHub)
 ├── app.py                       <- main dashboard (layout, filters, KPI cards, sections)
 ├── charts.py                    <- the 10 required charts + 4 bonus charts
 ├── gallery_charts.py            <- 19 extra chart types (section 7)
 ├── assets/
 │   ├── logo.png                 <- logo shown in the sidebar
 │   └── icon.png                 <- small icon for the browser tab
+├── chatbot.py                   <- the "Ask the data" chat window (Gemini)
 ├── filters.py                   <- loading, cleaning, finding column types, filter functions
 ├── requirements.txt
 └── README.md
 ```
 
-## 8. Limitations
+## 8. AI chatbot
+
+The **💬 Ask the data** button (top of the page) opens a small chat window. I use the Google Gemini API
+(`google-genai` library). When I send a question, the app also sends a short text summary of the data
+that is on the screen right now: the active filters, the cards, column types, counts per category,
+the top 10 rows and a small sample. The model answers **only from that summary**. If the question is
+about something else, it says it can only answer questions about the loaded data. It works with an
+uploaded CSV too, and the API is called only when I send a question.
+
+**Add the API key (never put it in the code or on GitHub):**
+
+* **Locally:** make the file `.streamlit/secrets.toml` and write one line:
+  `GEMINI_API_KEY = "your key here"`. This file is in `.gitignore`.
+* **Streamlit Cloud:** open the app, then **App settings, Secrets**, and paste the same line.
+
+Get a free key at https://aistudio.google.com/apikey. Without a key the button shows a message and the
+rest of the dashboard still works.
+
+## 9. Limitations
 
 * 2026 is not complete, and recent models may still be added to the database.
 * Many numbers are missing (only 38% report training compute), so those charts use fewer models.
@@ -183,14 +203,14 @@ dashboard_project/
 * The bar chart counts organisation names as written in the data (joint models count separately).
 * The year filter works by whole years, not exact dates.
 
-## 9. Demo video
+## 10. Demo video
 
 Live dashboard: https://ai-models-dashboard.streamlit.app
 
 Demo video (5–10 minutes): *link to be added*
 
-## 10. Tools
+## 11. Tools
 
-Python, Pandas, NumPy, Matplotlib, Seaborn, Streamlit (required); squarify (treemap) and Plotly
-(world map). I used AI tools (allowed for this course) to help plan and write the code, and I checked and
+Python, Pandas, NumPy, Matplotlib, Seaborn, Streamlit (required); squarify (treemap), Plotly
+(world map) and google-genai (Gemini chatbot). I used AI tools (allowed for this course) to help plan and write the code, and I checked and
 understood every part.
