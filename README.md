@@ -179,8 +179,8 @@ dashboard_project/
 
 ## 8. AI chatbot
 
-The **💬 Ask the data** button (top of the page) opens a small chat window. I use the Google Gemini API
-(`google-genai` library). When I send a question, the app also sends a short text summary of the data
+The round **💬 icon** at the bottom-left of the screen (always visible, also on a phone) opens a small chat window above it. I use the Google Gemini API
+(`google-genai` library). When I send a question (type it and press Send, or click an example), the app also sends a short text summary of the data
 that is on the screen right now: the active filters, the cards, column types, counts per category,
 the top 10 rows and a small sample. The model answers **only from that summary**. If the question is
 about something else, it says it can only answer questions about the loaded data. It works with an

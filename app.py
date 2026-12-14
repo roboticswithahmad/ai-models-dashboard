@@ -120,6 +120,12 @@ st.markdown("""
 .st-key-picker [data-testid="stColumn"] { min-width: min(220px, 100%); }
 [data-testid="stMetricValue"] div { font-size: clamp(1.4rem, 2.6vw, 2.2rem); white-space: normal; }
 [data-testid="stMetricLabel"] p { white-space: normal; }
+[data-testid="stSidebarUserContent"] { padding-bottom: 5rem; }
+.st-key-chat_icon { position: fixed; bottom: 1rem; left: 1rem; z-index: 999992; width: auto; }
+@media (max-width: 768px) { .st-key-chat_icon { z-index: 100; } }
+.st-key-chat_icon button { width: 3.2rem; height: 3.2rem; border-radius: 50%; font-size: 1.5rem; padding: 0; background: #0072B2; border: none; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); }
+.st-key-chat_icon button svg { display: none; }
+[data-testid="stPopoverBody"] { width: min(380px, calc(100vw - 2rem)) !important; max-width: calc(100vw - 2rem) !important; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -323,7 +329,6 @@ else:
     st.title("Dashboard: " + file_name, anchor=False)
     st.write("You uploaded your own CSV file. The app found the columns by itself.")
 st.caption("Filters are in the sidebar. Use the arrow at the top left to open or close it.")
-chat_box = st.container()
 
 if len(fdf) == 0:
     st.warning("No records match these filters. Press **Reset all filters**.")
@@ -389,9 +394,7 @@ info = {
                "Area chart", "Scatter plot", "Heatmap", "Bubble chart", "Pair plot", "Funnel chart",
                "Map (if the data has countries)", "More chart types (gallery, user picks one)", "Data table"],
 }
-with chat_box:
-    if st.button("💬 Ask the data", key="open_chat"):
-        chatbot.chat_window(fdf, info)
+chatbot.chat_icon(fdf, info)
 
 with st.expander("How the data was cleaned"):
     st.write(f"Raw file: **{raw.shape[0]:,} rows and {raw.shape[1]} columns**. "

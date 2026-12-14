@@ -28,6 +28,10 @@ def clean_name(name):
     return str(name).replace(" (grouped)", "").replace(" (log10)", "")
 
 
+def four_digits(value):
+    return f"{value:.4g}"
+
+
 def get_key():
     try:
         key = st.secrets["GEMINI_API_KEY"]
@@ -90,7 +94,7 @@ def build_context(fdf, info):
     if len(number_cols) > 0:
         lines.append("NUMBER COLUMNS (describe of the shown rows):")
         table = fdf[number_cols].describe().T[["count", "mean", "min", "50%", "max"]]
-        lines.append(table.to_string(float_format=lambda v: f"{v:.4g}"))
+        lines.append(table.to_string(float_format=four_digits))
         lines.append("")
 
     lines.append("CATEGORY COLUMNS (top 15 values with counts of the shown rows):")
@@ -118,7 +122,7 @@ def build_context(fdf, info):
         top = fdf.dropna(subset=[col]).nlargest(10, col)[[info["name_col"], col]]
         top[info["name_col"]] = top[info["name_col"]].map(cut)
         lines.append("TOP 10 ROWS BY " + col + ":")
-        lines.append(top.to_string(index=False, float_format=lambda v: f"{v:.4g}"))
+        lines.append(top.to_string(index=False, float_format=four_digits))
         lines.append("")
 
     lines.append("CHARTS SHOWN: " + ", ".join(info["charts"]))
@@ -167,44 +171,59 @@ def ask_gemini(question, context, history):
         return "Sorry, something went wrong while asking the AI. Please try again.", False
 
 
-@st.dialog("💬 Ask the data")
-def chat_window(fdf, info):
+def show_history(box, history):
+    for item in history:
+        with box.chat_message(item["role"]):
+            st.write(item["text"])
+
+
+@st.fragment
+def chat_box(fdf, info):
     if get_key() is None:
         st.info("The chatbot needs a Gemini API key. Add GEMINI_API_KEY to the app secrets "
                 "(see the README). The rest of the dashboard works without it.")
         return
 
     history = st.session_state["chat"]
-    st.caption("I only answer questions about the data that is loaded and filtered now.")
     question = None
+    box = st.container(height=320)
 
     if len(history) == 0:
-        st.write("Try one of these:")
+        box.caption("I only answer questions about the data that is loaded and filtered now.")
+        box.write("Try one of these:")
         for example in make_examples(info):
-            if st.button(example, key="ex_" + example, width="stretch"):
+            if box.button(example, key="ex_" + example, width="stretch"):
                 question = example
-    else:
-        if st.button("Clear chat", key="clear_chat"):
+
+    show_history(box, history)
+
+    with st.form("chat_form", clear_on_submit=True, border=False):
+        typed = st.text_input("Your question", placeholder="Ask about the data",
+                              label_visibility="collapsed")
+        sent = st.form_submit_button("Send", width="stretch")
+    if sent and typed.strip() != "":
+        question = typed.strip()
+
+    if len(history) > 0:
+        if st.button("Clear chat", key="clear_chat", width="stretch"):
             st.session_state["chat"] = []
             st.rerun(scope="fragment")
 
-    for item in history:
-        with st.chat_message(item["role"]):
-            st.write(item["text"])
-
-    typed = st.chat_input("Ask about the data")
-    if typed:
-        question = typed
-
     if question:
-        with st.chat_message("user"):
+        with box.chat_message("user"):
             st.write(question)
-        with st.chat_message("assistant"):
+        with box.chat_message("assistant"):
             with st.spinner("Thinking..."):
                 answer, ok = ask_gemini(question, build_context(fdf, info), history)
+            if not ok:
+                st.error(answer)
         if ok:
             history.append({"role": "user", "text": question})
             history.append({"role": "assistant", "text": answer})
             st.rerun(scope="fragment")
-        else:
-            st.error(answer)
+
+
+def chat_icon(fdf, info):
+    with st.container(key="chat_icon"):
+        with st.popover("💬"):
+            chat_box(fdf, info)
