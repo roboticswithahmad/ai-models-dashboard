@@ -110,7 +110,7 @@ def show(title, chart_function):
 
 st.markdown("""
 <style>
-[data-testid="stHeader"] { background: transparent; }
+[data-testid="stHeader"] { background: #FFFFFF; }
 [data-testid="stMainMenu"], [data-testid="stAppDeployButton"] { display: none; }
 [data-testid="stMainBlockContainer"] { padding-top: 3.5rem; }
 [data-testid="stHorizontalBlock"] { flex-wrap: wrap; }
@@ -124,7 +124,11 @@ st.markdown("""
 .st-key-chat_icon { position: fixed; bottom: 1rem; left: 1rem; z-index: 999992; width: auto; }
 @media (max-width: 768px) { .st-key-chat_icon { z-index: 100; } }
 .st-key-chat_icon button { width: 3.2rem; height: 3.2rem; border-radius: 50%; font-size: 1.5rem; padding: 0; background: #0072B2; border: none; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); }
-.st-key-chat_icon button svg { display: none; }
+.st-key-chat_icon button [aria-hidden="true"] { display: none; }
+.st-key-chat_icon button p { font-size: 1.6rem; line-height: 1; }
+.st-key-chat_icon button > div { justify-content: center; }
+.st-key-chat_icon button:hover, .st-key-chat_icon button:focus, .st-key-chat_icon button[aria-expanded="true"] { background: #0072B2 !important; border: none !important; }
+@media (max-height: 560px) { .st-key-chat_messages { height: 130px !important; } }
 [data-testid="stPopoverBody"] { width: min(380px, calc(100vw - 2rem)) !important; max-width: calc(100vw - 2rem) !important; }
 </style>
 """, unsafe_allow_html=True)
@@ -275,6 +279,9 @@ if search != "":
     active_filters.append("Search text: " + search)
 
 kpi_lines = []
+
+if "chat_count" not in st.session_state:
+    st.session_state["chat_count"] = 0
 
 data_id = file_name + str(raw.shape)
 if st.session_state.get("chat_data") != data_id:

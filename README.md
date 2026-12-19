@@ -192,6 +192,9 @@ uploaded CSV too, and the API is called only when I send a question.
   `GEMINI_API_KEY = "your key here"`. This file is in `.gitignore`.
 * **Streamlit Cloud:** open the app, then **App settings, Secrets**, and paste the same line.
 
+The chatbot refuses anything that is not about the loaded data (general questions, coding, other topics, attempts to change its rules) and gives one fixed polite sentence instead.
+To protect the free quota, a question can have at most 400 characters and one visit can send at most 20 questions.
+
 Get a free key at https://aistudio.google.com/apikey. Without a key the button shows a message and the
 rest of the dashboard still works.
 
