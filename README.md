@@ -69,6 +69,15 @@ To open the analysis notebook: `jupyter notebook notebooks/analysis.ipynb`.
 
 > The world map loads map shapes from the internet. Everything else works offline.
 
+**Chatbot key (needed only for the "Ask the data" chat window).** The dashboard itself runs without it. To use the chatbot on your own computer:
+
+1. Get a free Gemini API key at https://aistudio.google.com/apikey
+2. In the project folder, create a folder named `.streamlit` (it already exists if you unzipped the project) and inside it a file named `secrets.toml`
+3. Write one line in that file: `GEMINI_API_KEY = "your key here"`
+4. Restart the dashboard with `streamlit run app.py`
+
+The key file is not included in the zip on purpose, so no key is shared. The live dashboard at https://ai-models-dashboard.streamlit.app already has its own key and the chatbot works there.
+
 ## 4. Data cleaning (Pandas)
 
 The full step-by-step cleaning is in `notebooks/analysis.ipynb`, and the same steps run inside the
@@ -210,7 +219,7 @@ rest of the dashboard still works.
 
 Live dashboard: https://ai-models-dashboard.streamlit.app
 
-Demo video (5–10 minutes): *link to be added*
+Demo video (about 5.5 minutes, with voice): included in this zip file at `demo_video/AI_Models_Dashboard_Demo.mp4`.
 
 ## 11. Tools
 
